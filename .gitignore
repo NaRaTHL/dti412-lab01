@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -224,3 +225,14 @@ db.sqlite3
 __pycache__/
 *.py[cod]
 "@ | Set-Content .gitignore
+=======
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+ENV/
+*.sqlite3
+.env
+.vscode/
+.idea/
+>>>>>>> a53ab67 (feat: initial commit for weeks 3-4 django ORM lab)

@@ -6,7 +6,11 @@ import sys
 
 def main():
     """Run administrative tasks."""
+<<<<<<< HEAD
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'courseportal.settings')
+=======
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'training_system.settings')
+>>>>>>> a53ab67 (feat: initial commit for weeks 3-4 django ORM lab)
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
