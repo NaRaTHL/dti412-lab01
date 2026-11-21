@@ -1,5 +1,12 @@
 from django.contrib import admin
-from .models import Department, Employee, Course, TrainingRecord
+from .models import (
+    Category,
+    Course,
+    Department,
+    Employee,
+    Product,
+    TrainingRecord,
+)
 
 
 @admin.register(Department)
@@ -43,3 +50,23 @@ class TrainingRecordAdmin(admin.ModelAdmin):
         'employee__last_name',
         'course__code',
     )
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ('name',)
+    search_fields = ('name',)
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = (
+        'name',
+        'category',
+        'price',
+        'stock_quantity',
+        'is_promotional',
+        'status',
+    )
+    list_filter = ('category', 'is_promotional', 'status', 'warehouse_country')
+    search_fields = ('name', 'category__name')
