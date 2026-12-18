@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard | Smart Internship System</title>
+</head>
+<body>
+  <main>
+    <h1>Smart Internship System</h1>
+    <h2>Welcome, {{ request.user.get_username }}!</h2>
+    <p>You are successfully logged in.</p>
+    <form method="post" action="{% url 'internships:logout' %}">
+      {% csrf_token %}
+      <button type="submit">Logout</button>
+    </form>
+  </main>
+</body>
+</html>
