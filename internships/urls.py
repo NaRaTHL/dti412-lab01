@@ -1,10 +1,16 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
 
 from . import views
 
 app_name = 'internships'
 
+router = DefaultRouter()
+router.register('students', views.StudentProfileViewSet, basename='student')
+router.register('requests', views.InternshipRequestViewSet, basename='internship-request')
+
 urlpatterns = [
+    path('api/v1/', include(router.urls)),
     path('', views.login_view, name='login'),
     path('dashboard/', views.dashboard_view, name='dashboard'),
     path('logout/', views.logout_view, name='logout'),

@@ -6,6 +6,7 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from .models import InternshipRequest
+from .serializers import legacy_profile
 
 
 class AuthenticationFlowTests(TestCase):
@@ -82,7 +83,7 @@ class InternshipAPITests(APITestCase):
     def test_validation_and_access(self):
         response = self.client.post(self.url, {**self.payload, 'end_date': '2027-01-10'}, format='json')
         self.assertEqual(response.status_code, 400)
-        other_request = InternshipRequest.objects.create(student=self.other, **self.payload)
+        other_request = InternshipRequest.objects.create(student=legacy_profile(self.other), **self.payload)
         self.assertEqual(self.client.get(self.url).data, [])
         detail = reverse('internships:internship-detail', args=[other_request.pk])
         self.assertEqual(self.client.delete(detail).status_code, 404)
@@ -90,6 +91,6 @@ class InternshipAPITests(APITestCase):
         self.assertIn(self.client.get(self.url).status_code, (401, 403))
 
     def test_status_filter(self):
-        InternshipRequest.objects.create(student=self.student, **self.payload)
+        InternshipRequest.objects.create(student=legacy_profile(self.student), **self.payload)
         self.assertEqual(len(self.client.get(self.url, {'status': 'PENDING'}).data), 1)
         self.assertEqual(self.client.get(self.url, {'status': 'APPROVED'}).data, [])

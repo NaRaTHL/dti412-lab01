@@ -2,11 +2,16 @@ from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
-from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters, generics, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.permissions import IsAdminUser, IsAuthenticated
 
-from .models import InternshipRequest
-from .serializers import InternshipRequestSerializer
+from .models import InternshipRequest, StudentProfile
+from .permissions import IsStudentOrReadOnly
+from .serializers import (InternshipRequestSerializer, LegacyRequestSerializer,
+                          StudentProfileSerializer, legacy_profile)
 
 
 class InternshipLoginView(LoginView):
@@ -32,13 +37,13 @@ def logout_view(request):
 
 
 class InternshipAccessMixin:
-    serializer_class = InternshipRequestSerializer
+    serializer_class = LegacyRequestSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        queryset = InternshipRequest.objects.select_related('student').prefetch_related('student__groups')
+        queryset = InternshipRequest.objects.select_related('student__user').prefetch_related('student__user__groups')
         if not self.request.user.is_staff:
-            queryset = queryset.filter(student=self.request.user)
+            queryset = queryset.filter(student__user=self.request.user)
         return queryset
 
 
@@ -49,8 +54,43 @@ class InternshipRequestListCreateView(InternshipAccessMixin, generics.ListCreate
         return queryset.filter(status=status) if status else queryset
 
     def perform_create(self, serializer):
-        serializer.save(student=self.request.user)
+        serializer.save(student=legacy_profile(self.request.user))
 
 
 class InternshipRequestDetailView(InternshipAccessMixin, generics.RetrieveUpdateDestroyAPIView):
     pass
+
+
+class StudentProfileViewSet(viewsets.ModelViewSet):
+    queryset = StudentProfile.objects.select_related('user')
+    serializer_class = StudentProfileSerializer
+    permission_classes = [IsStudentOrReadOnly]
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class InternshipRequestViewSet(viewsets.ModelViewSet):
+    queryset = InternshipRequest.objects.select_related('student__user')
+    serializer_class = InternshipRequestSerializer
+    permission_classes = [IsStudentOrReadOnly]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter]
+    filterset_fields = ['status']
+    search_fields = ['company_name']
+
+    def decide(self, decision):
+        item = self.get_object()
+        item.status = decision
+        item.save(update_fields=['status'])
+        return Response({
+            'message': f'Internship request successfully {decision.lower()}.',
+            'data': self.get_serializer(item).data,
+        })
+
+    @action(detail=True, methods=['post'], permission_classes=[IsAdminUser])
+    def approve(self, request, pk=None):
+        return self.decide('APPROVED')
+
+    @action(detail=True, methods=['post'], permission_classes=[IsAdminUser])
+    def reject(self, request, pk=None):
+        return self.decide('REJECTED')

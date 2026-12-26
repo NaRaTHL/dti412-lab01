@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import InternshipRequest
-from .serializers import InternshipRequestSerializer
+from .serializers import LegacyRequestSerializer, legacy_profile
 
 
 class InternshipRequestListAPIView(APIView):
@@ -14,13 +14,13 @@ class InternshipRequestListAPIView(APIView):
     def get(self, request):
         requests = InternshipRequest.objects.all()
         if not request.user.is_staff:
-            requests = requests.filter(student=request.user)
-        serializer = InternshipRequestSerializer(requests, many=True)
+            requests = requests.filter(student__user=request.user)
+        serializer = LegacyRequestSerializer(requests, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def post(self, request):
-        serializer = InternshipRequestSerializer(data=request.data)
+        serializer = LegacyRequestSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save(student=request.user)
+            serializer.save(student=legacy_profile(request.user))
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
